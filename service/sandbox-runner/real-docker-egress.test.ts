@@ -1,8 +1,8 @@
 import Docker from "dockerode";
+import { execFileSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { createServer, type Server } from "node:net";
-import { networkInterfaces } from "node:os";
 import { join } from "node:path";
 import { Writable } from "node:stream";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -180,20 +180,17 @@ describe.skipIf(socket === "" || boxImage === "" || egressImage === "" || work =
 
   it("leaves the member bridge without a host IPv4 address, unlike a plain internal bridge", async () => {
     // Docker 28.0.4 can omit an automatic gateway from IPAM.Config. Check the Linux bridges themselves.
-    const addresses = (id: string) => {
-      const bridge = `br-${id.slice(0, 12)}`;
-      expect(existsSync(join("/sys/class/net", bridge))).toBe(true);
-      return networkInterfaces()[bridge]?.filter(one => one.family === "IPv4").map(one => one.address) ?? [];
-    };
+    // An empty bridge has no carrier. Use ip so a missing bridge fails and a down one still lists its addresses.
+    const addresses = (id: string) => execFileSync("ip", ["-o", "-4", "addr", "show", "dev", `br-${id.slice(0, 12)}`], { encoding: "utf8" }).trim();
     const subnet = "10.252.0.8/29";
     const plain = await raw.createNetwork({ Name: "c4-plain", Driver: "bridge", Internal: true, IPAM: { Config: [{ Subnet: subnet }] } });
     try {
-      expect(addresses(plain.id)).toEqual(["10.252.0.9"]);
+      expect(addresses(plain.id)).toContain("inet 10.252.0.9/29 ");
     } finally { await plain.remove(); }
     const networks = new EgressNetworks(docker, subnet, owner);
     const member = await networks.open(undefined, { [egressLabel.pair]: "control", [egressLabel.member]: "control" });
     try {
-      expect(addresses(member.id)).toEqual([]);
+      expect(addresses(member.id)).toBe("");
     } finally { await networks.remove(member); }
     const explicit = await raw.createNetwork({ Name: "c4-explicit", Driver: "bridge", Internal: true, IPAM: { Config: [{ Subnet: subnet, Gateway: "10.252.0.10" }] } });
     try {
