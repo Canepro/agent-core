@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "contractVersion": "1.1.0",
+  "description": "Shared C01 golden vectors for Step 3 1.1.0 agent records and head/version envelopes.",
+  "publishedPublicDocs": {
+    "record": {
+      "contractVersion": "1.1.0",
+      "id": "seat-1",
+      "version": 1732450000001,
+      "updatedAt": "2026-11-24T12:00:00.000Z",
+      "name": "Docs Helper",
+      "instructions": "Answer Rocket.Chat questions concisely from the public documentation.",
+      "model": { "provider": "openrouter", "id": "openai/gpt-4o-mini" },
+      "tools": ["docs_search", "docs_read"],
+      "skills": { "commit": "438544159fd6359527759d2a97dd227ae9f6c58c", "ids": ["public-docs"] },
+      "memory": { "retentionDays": 7 },
+      "limits": { "perPersonHour": 10, "perPersonDay": 50, "dailySpendUsd": 1.5 },
+      "status": "published",
+      "chat": { "claim": "11111111-2222-4333-8444-555555555555", "rooms": ["room-general"] }
+    },
+    "rawBytes": "{\"contractVersion\":\"1.1.0\",\"id\":\"seat-1\",\"version\":1732450000001,\"updatedAt\":\"2026-11-24T12:00:00.000Z\",\"name\":\"Docs Helper\",\"instructions\":\"Answer Rocket.Chat questions concisely from the public documentation.\",\"model\":{\"provider\":\"openrouter\",\"id\":\"openai/gpt-4o-mini\"},\"tools\":[\"docs_search\",\"docs_read\"],\"skills\":{\"commit\":\"438544159fd6359527759d2a97dd227ae9f6c58c\",\"ids\":[\"public-docs\"]},\"memory\":{\"retentionDays\":7},\"limits\":{\"perPersonHour\":10,\"perPersonDay\":50,\"dailySpendUsd\":1.5},\"status\":\"published\",\"chat\":{\"claim\":\"11111111-2222-4333-8444-555555555555\",\"rooms\":[\"room-general\"]}}",
+    "sha256": "2089e4d3ed4202495c1f9922790d87d391dc294da49700c8727f4f857ba834ca"
+  },
+  "disabledHead": {
+    "record": {
+      "contractVersion": "1.1.0",
+      "id": "seat-1",
+      "version": 1732450000002,
+      "updatedAt": "2026-11-24T12:00:00.000Z",
+      "name": "Docs Helper",
+      "instructions": "Answer Rocket.Chat questions concisely from the public documentation.",
+      "model": { "provider": "openrouter", "id": "openai/gpt-4o-mini" },
+      "tools": ["docs_search", "docs_read"],
+      "skills": { "commit": "438544159fd6359527759d2a97dd227ae9f6c58c", "ids": ["public-docs"] },
+      "memory": { "retentionDays": 7 },
+      "limits": { "perPersonHour": 10, "perPersonDay": 50, "dailySpendUsd": 1.5 },
+      "status": "disabled",
+      "chat": { "claim": "11111111-2222-4333-8444-555555555555", "rooms": ["room-general"] }
+    },
+    "rawBytes": "{\"contractVersion\":\"1.1.0\",\"id\":\"seat-1\",\"version\":1732450000002,\"updatedAt\":\"2026-11-24T12:00:00.000Z\",\"name\":\"Docs Helper\",\"instructions\":\"Answer Rocket.Chat questions concisely from the public documentation.\",\"model\":{\"provider\":\"openrouter\",\"id\":\"openai/gpt-4o-mini\"},\"tools\":[\"docs_search\",\"docs_read\"],\"skills\":{\"commit\":\"438544159fd6359527759d2a97dd227ae9f6c58c\",\"ids\":[\"public-docs\"]},\"memory\":{\"retentionDays\":7},\"limits\":{\"perPersonHour\":10,\"perPersonDay\":50,\"dailySpendUsd\":1.5},\"status\":\"disabled\",\"chat\":{\"claim\":\"11111111-2222-4333-8444-555555555555\",\"rooms\":[\"room-general\"]}}",
+    "sha256": "7abf67682e0b2f85dbc61e64f212e70274fcd1259e57edd07e44ac0072fbce12"
+  }
+}

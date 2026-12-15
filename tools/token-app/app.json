@@ -1,0 +1,30 @@
+{
+  "id": "658dc045-4f78-4f8b-b338-f0c9dcec9177",
+  "version": "0.9.0",
+  "requiredApiVersion": "^1.67.0",
+  "iconFile": "icon.png",
+  "author": {
+    "name": "Canepro",
+    "homepage": "https://github.com/Canepro/agent-core",
+    "support": "https://github.com/Canepro/agent-core/issues"
+  },
+  "name": "Agent Core",
+  "nameSlug": "agent-core-relay",
+  "classFile": "TokenRelayApp.ts",
+  "description": "Forwards the /agent slash command and the Retry, thumbs, approval, Allow, Disconnect and Share buttons of token agents' answers to their engine, tells the person privately when an agent cannot take them and where it does answer, shows a person an agent's status privately, updates an agent's own answer in place when its engine asks with a signed request, and tells its engine an asker's roles, type, whether they are active and whether they are federated, which a bot's token cannot read, shows the page a person returns to after signing in to a personal connector, where they confirm or cancel the connection, and passes the Agents page's signed check of an agent an editor is about to save to its engine after confirming the editor may manage agents. With /agent-admin, a workspace administrator opens views of the engine's admin settings, agents and thumbs-down queue, signed with the app's admin secret. It never posts a message.",
+  "implements": ["IUIKitInteractionHandler"],
+  "permissions": [
+    { "name": "slashcommand" },
+    { "name": "ui.interact" },
+    { "name": "networking" },
+    { "name": "server-setting.read" },
+    { "name": "user.read" },
+    { "name": "user.write" },
+    { "name": "persistence" },
+    { "name": "room.read" },
+    { "name": "room.write" },
+    { "name": "message.read" },
+    { "name": "message.write" },
+    { "name": "api" }
+  ]
+}

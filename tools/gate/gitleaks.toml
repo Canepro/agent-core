@@ -1,0 +1,7 @@
+# gitleaks configuration for the gate. The default rule set applies in full;
+# this file exists so the scan reads an owned path instead of an unowned
+# .gitleaks.toml at the repository root. Add allowlists here, under review.
+title = "agent-core gate"
+
+[extend]
+useDefault = true

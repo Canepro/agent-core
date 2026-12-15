@@ -1,0 +1,25 @@
+{
+  "$id": "urn:rocketchat:agent-core:contract:1.0.0:voteRefusal",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "recorded": {
+      "type": "boolean",
+      "const": false
+    },
+    "reason": {
+      "type": "string",
+      "enum": [
+        "vote-uncountable",
+        "vote-unavailable",
+        "vote-timeout",
+        "vote-limited"
+      ]
+    }
+  },
+  "required": [
+    "recorded",
+    "reason"
+  ],
+  "additionalProperties": false
+}

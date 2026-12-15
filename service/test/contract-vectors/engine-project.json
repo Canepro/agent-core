@@ -1,0 +1,21 @@
+{
+  "name": "agent-core-engine",
+  "services": {
+    "a": {
+      "container_name": "agent-core-engine-a",
+      "restart": "no"
+    },
+    "postgres": {
+      "container_name": "agent-core-engine-postgres",
+      "restart": "no"
+    },
+    "proxy": {
+      "container_name": "agent-core-engine-proxy",
+      "restart": "no"
+    },
+    "supervisor": {
+      "container_name": "agent-core-engine-supervisor",
+      "restart": "no"
+    }
+  }
+}

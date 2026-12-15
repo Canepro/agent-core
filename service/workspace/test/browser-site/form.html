@@ -1,0 +1,8 @@
+<!doctype html><title>Sample form</title>
+<input aria-label="Name" oninput="document.title=Array.from(this.value,c=>c.codePointAt(0)).join(',')">
+<select aria-label="Colour" onchange="document.querySelector('h1').textContent=this.value">
+  <option>Red</option><option value="blue-chosen">Ocean</option>
+</select>
+<button id="save" onclick="document.title='Old click'">Save</button>
+<button onclick="document.querySelector('h1').textContent='Order '+crypto.randomUUID()">Submit</button>
+<h1>No order yet.</h1>

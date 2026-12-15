@@ -1,0 +1,35 @@
+# A Postgres of the token engine's own: its own cluster, volume, internal network and SCRAM logins.
+# Attach the engine to this network with the agent_core login and its password file.
+name: agent-core-shared
+services:
+  shared-postgres:
+    image: postgres:18.6-alpine@sha256:898c60cb390d1085bc97bdd6a1ae968757421df394b071848b52b1c09c89d6a5
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: agent_core_bootstrap
+      POSTGRES_DB: agent_core
+      POSTGRES_PASSWORD_FILE: /run/secrets/bootstrap_password
+      TOKEN_AGENT_SCHEMA: ${TOKEN_AGENT_SCHEMA:-agent_memory}
+    command: ["postgres", "-c", "hba_file=/opt/shared/pg_hba.conf"]
+    secrets: [bootstrap_password, runtime_password]
+    volumes:
+      - shared_data:/var/lib/postgresql
+      - ./pg_hba.conf:/opt/shared/pg_hba.conf:ro
+      - ./schema.sql:/opt/shared/schema.sql:ro
+      - ./bootstrap.sh:/docker-entrypoint-initdb.d/10-schema.sh:ro
+    networks: [database]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "agent_core", "-d", "agent_core"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+networks:
+  database:
+    internal: true
+volumes:
+  shared_data:
+secrets:
+  bootstrap_password:
+    file: ${ENGINE_BOOTSTRAP_PASSWORD_FILE:?}
+  runtime_password:
+    file: ${ENGINE_RUNTIME_PASSWORD_FILE:?}

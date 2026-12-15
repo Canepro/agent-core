@@ -1,0 +1,47 @@
+name: Verify Agent Core
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  gate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 110
+    services:
+      postgres:
+        image: postgres:18.6-alpine@sha256:898c60cb390d1085bc97bdd6a1ae968757421df394b071848b52b1c09c89d6a5
+        env:
+          POSTGRES_USER: agent
+          POSTGRES_PASSWORD: synthetic
+          POSTGRES_DB: agent
+        ports: ["127.0.0.1:5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U agent -d agent"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - name: Prepare dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends postgresql-client shellcheck
+          node tools/gate/lockfile.ts
+          npm ci --ignore-scripts
+      - name: Check source and run tests
+        env:
+          AGENT_CORE_TEST_DATABASE_URL: postgres://agent:synthetic@127.0.0.1:5432/agent
+          GATE_COMMIT_BASE: '0000000000000000000000000000000000000000'
+        run: bash tools/gate/run.sh
+      - name: Verify release packaging
+        run: |
+          node tools/release/build.ts .runtime/build/files
+          cd .runtime/build/files
+          sha256sum -c SHA256SUMS

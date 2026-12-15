@@ -1,0 +1,5 @@
+**
+!service/workspace/egress-policy.ts
+!service/sandbox-egress/argument.ts
+!service/sandbox-egress/gate.ts
+!service/sandbox-egress/main.ts

@@ -1,0 +1,185 @@
+{
+  "$id": "urn:rocketchat:agent-core:contract:1.0.0:replyCallback",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "anyOf": [
+    {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        },
+        "done": {
+          "type": "boolean"
+        },
+        "error": {
+          "type": "string"
+        },
+        "rich": {
+          "type": "object",
+          "properties": {
+            "answer": {
+              "type": "string"
+            },
+            "drafts": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "sources": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "text": {
+                    "type": "string"
+                  },
+                  "label": {
+                    "type": "string"
+                  },
+                  "url": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "text"
+                ]
+              }
+            },
+            "context": {
+              "type": "string"
+            },
+            "weatherCard": {
+              "type": "object",
+              "properties": {
+                "place": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64
+                },
+                "time": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 40
+                },
+                "emoji": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 16
+                },
+                "temperature": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 32
+                },
+                "conditions": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 120
+                },
+                "wind": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64
+                },
+                "precipitation": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64
+                },
+                "humidity": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 32
+                },
+                "credit": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 300
+                }
+              },
+              "required": [
+                "place",
+                "time",
+                "emoji",
+                "temperature",
+                "conditions",
+                "credit"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "answer",
+            "drafts",
+            "sources",
+            "context"
+          ]
+        },
+        "plan": {
+          "type": "boolean"
+        },
+        "nonce": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+        },
+        "replyId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        }
+      },
+      "required": [
+        "nonce",
+        "replyId"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "planState": {
+          "type": "string",
+          "enum": [
+            "confirmed",
+            "queued",
+            "running",
+            "finished",
+            "failed",
+            "cancelled",
+            "expired",
+            "needs_info"
+          ]
+        },
+        "roomId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        },
+        "threadId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        },
+        "nonce": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+        },
+        "replyId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        }
+      },
+      "required": [
+        "planState",
+        "roomId",
+        "threadId",
+        "nonce",
+        "replyId"
+      ],
+      "additionalProperties": false
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+node_modules/
+dist/
+*.tsbuildinfo
+.runtime/
+.env
+.env.*
+!.env.example
+coverage/
+.skills/
+deploy/skills/content/
+*.zip
+*.pem
+*.key
+*.p12
+*.pfx
+*.bundle
+.DS_Store

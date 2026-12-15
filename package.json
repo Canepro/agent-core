@@ -1,0 +1,53 @@
+{
+  "name": "agent-core",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Multi-agent engine and relay app for Rocket.Chat",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22.19.0 <23",
+    "npm": ">=10.9.0"
+  },
+  "scripts": {
+    "start": "node service/main.ts",
+    "gate": "bash tools/gate/run.sh",
+    "typecheck": "tsc -p tsconfig.json",
+    "lint": "node --max-old-space-size=6144 node_modules/eslint/bin/eslint.js --config eslint.config.js --no-inline-config .",
+    "test": "vitest run",
+    "secrets": "bash tools/gate/secret-scan.sh",
+    "commits": "bash tools/gate/commit-messages.sh",
+    "shellcheck": "bash tools/gate/shellcheck.sh",
+    "agent-core": "node tools/cli/main.ts"
+  },
+  "dependencies": {
+    "@hono/node-server": "2.1.11",
+    "@kenjiuno/msgreader": "1.29.0",
+    "@mastra/core": "1.89.0",
+    "@mastra/memory": "1.44.0",
+    "@mastra/pg": "1.40.1",
+    "@modelcontextprotocol/client": "2.5.0",
+    "dockerode": "5.0.1",
+    "hono": "5.0.1",
+    "pg": "8.23.1",
+    "postal-mime": "4.2.1",
+    "prom-client": "15.1.3",
+    "sharp": "0.35.6",
+    "undici": "8.14.1",
+    "unpdf": "3.0.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@rocket.chat/apps-engine": "1.69.0",
+    "@types/dockerode": "4.0.2",
+    "@types/node": "22.20.8",
+    "@types/pg": "8.23.1",
+    "esbuild": "0.28.2",
+    "eslint": "10.17.0",
+    "globals": "17.15.0",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.75.0",
+    "vitest": "5.1.2"
+  }
+}

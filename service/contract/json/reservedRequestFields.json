@@ -1,0 +1,40 @@
+{
+  "$id": "urn:rocketchat:agent-core:contract:1.0.0:reservedRequestFields",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "senderAttestation": {
+      "type": "object",
+      "properties": {
+        "keyId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "payload": {
+          "type": "string",
+          "minLength": 1,
+          "format": "base64url",
+          "contentEncoding": "base64url",
+          "pattern": "^(?:[A-Za-z0-9_-]{4})*(?:[A-Za-z0-9_-]{2,3})?$",
+          "description": "Base64url of the UTF-8 JSON senderClaims signed by Rocket.Chat."
+        },
+        "signature": {
+          "type": "string",
+          "minLength": 86,
+          "maxLength": 86,
+          "format": "base64url",
+          "contentEncoding": "base64url",
+          "pattern": "^(?:[A-Za-z0-9_-]{4})*(?:[A-Za-z0-9_-]{2,3})?$",
+          "description": "Unpadded base64url Ed25519 signature over the ASCII payload."
+        }
+      },
+      "required": [
+        "keyId",
+        "payload",
+        "signature"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}

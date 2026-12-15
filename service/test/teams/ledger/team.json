@@ -1,0 +1,22 @@
+{
+  "agent": {
+    "id": "ledger",
+    "name": "Ledger agent",
+    "description": "A synthetic team for the tests: it reads public docs and releases only."
+  },
+  "tools": ["docs_search", "docs_read", "github_latest_releases"],
+  "app": {
+    "nameSlug": "ledger-agent",
+    "command": "ledger",
+    "commandExample": "what did the 8.0 release change"
+  },
+  "persona": {
+    "displayName": "Abacus",
+    "voice": "voice.md",
+    "lines": {
+      "noAnswer": "Nothing balanced: ask it another way.",
+      "unexpectedError": "The books didn't balance: unexpected error{{detail}}.",
+      "roomsNotSet": "The ledger is closed: an administrator has to list the allowed rooms in the {{appName}} app first."
+    }
+  }
+}

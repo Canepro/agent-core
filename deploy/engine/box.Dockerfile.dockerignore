@@ -1,0 +1,4 @@
+# The box image build sees only the two scripts it copies, never an operator's .env or anything else here.
+*
+!box-probe.sh
+!box-claim.mjs

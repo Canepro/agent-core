@@ -1,0 +1,14 @@
+# Multi-route mode, layered on compose.yml: docker compose -f compose.yml -f compose.multi-route.yml up -d
+# The engine reads its routes document from a read-only folder rather than a single-file mount, so a new
+# document written beside it and moved into place is what the next reload (SIGHUP or signed POST /reload)
+# reads. Each route's apiKeyFile names a file under /run/secrets/model-keys/, and the single-route
+# model_api_key secret is neither mounted nor needed. README.md in this folder lists the files.
+services:
+  engine:
+    environment:
+      TOKEN_AGENT_MODEL_ROUTES_FILE: /var/lib/agent-core/model-routes/model-routes.json
+    # !override needs Docker Compose 2.24.4 or newer.
+    secrets: !override [db_password, relay_secret]
+    volumes:
+      - "${ENGINE_ROOT:?engine folder required}/model-routes:/var/lib/agent-core/model-routes:ro"
+      - "${ENGINE_ROOT:?engine folder required}/secrets/model-keys:/run/secrets/model-keys:ro"

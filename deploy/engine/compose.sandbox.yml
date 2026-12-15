@@ -1,0 +1,105 @@
+# Commands in a box (ADR 0071) and optional internet access (ADR 0081), layered on compose.yml (and
+# compose.multi-route.yml when used):
+#   docker compose -f compose.yml -f compose.sandbox.yml up -d
+# Adds the sandbox runner beside the engine. The runner alone reaches the Docker socket; the engine reaches only the
+# runner, over a Unix socket in a shared 0700 folder, signed with the sandbox_secret both read (one value, at least 32
+# characters, mode 0600, owned by user 1000 on the host). The runner holds no engine, bot, model, database or relay
+# secret.
+#
+# SANDBOX_WORKSPACE_ROOT is a host folder on its own size-bounded or quota-backed filesystem (not `/`, not Docker's data
+# root; mount it nosuid,nodev), owned by 1000:1000 with mode 0700. It is mounted at the same path on the host, in the
+# runner and in the engine: the runner asks the Docker daemon to mount a thread's folder into its box by that path, and
+# the daemon reads it on the host. The engine keeps its agent files there instead of the agent_files volume.
+#
+# SANDBOX_BOX_IMAGE is the box image by digest (box.Dockerfile builds the default), present on this host: the runner
+# never pulls. DOCKER_SOCKET_GID is the group that owns /var/run/docker.sock on the host (stat -c %g).
+#
+# SANDBOX_INTERNET_MAX (`none`, `allow-list`, or `full`, default `none`) is the one host maximum for both commands and
+# the browser, mapped to both services here so an engine.env value cannot split them. Leave it `none` for offline use
+# with no egress proxy or egress image. Above `none`, the runner also requires SANDBOX_EGRESS_IMAGE (egress.Dockerfile
+# by digest), SANDBOX_RUNNER_EGRESS_RESOLVERS (1 to 3 public IPv4 `address:53`), and SANDBOX_RUNNER_EGRESS_DENY_CIDRS
+# (host/trusted IPv4 CIDRs or literal `none`), and attaches runner-created egress containers to
+# agent-core-egress-upstream (ensured by sandbox-prepare.sh for enabled installs only, never declared in Compose or
+# joined by any Compose service). To bound which sites admins may list under `allow-list`, set
+# TOKEN_AGENT_SANDBOX_HOST_CEILING_FILE in engine.env to a read-only file inside the engine (for example
+# /agents/approved-sites.txt under ENGINE_ROOT/agents, which compose.yml mounts read-only at /agents).
+#
+# sandbox-prepare.sh (beside this file) sets all of that up and writes it to .env. SANDBOX_RUNNER_ISOLATION stays
+# `container` here, so a host without runsc keeps working on upgrade; the script writes `gvisor` when runsc is present
+# and refuses to downgrade an existing `gvisor` setting automatically. SANDBOX_RUNNER_BROWSER_ONLINE_ISOLATION stays
+# `gvisor` by default and never silently downgrades with SANDBOX_RUNNER_ISOLATION; set it to `container` explicitly
+# only when opting in on a host without runsc.
+services:
+  engine:
+    environment:
+      TOKEN_AGENT_WORKSPACE_ROOT: ${SANDBOX_WORKSPACE_ROOT:?host workspace folder required}
+      TOKEN_AGENT_SANDBOX_URL: unix:/run/sandbox-runner/rpc.sock
+      TOKEN_AGENT_SANDBOX_SECRET_FILE: /run/secrets/sandbox_secret
+      # One host maximum for commands and the browser (ADR 0081); environment: overrides engine.env so both stay aligned.
+      TOKEN_AGENT_SANDBOX_INTERNET_CEILING: ${SANDBOX_INTERNET_MAX:-none}
+    secrets: [sandbox_secret]
+    volumes:
+      - "${SANDBOX_WORKSPACE_ROOT:?host workspace folder required}:${SANDBOX_WORKSPACE_ROOT:?host workspace folder required}"
+      - "sandbox_socket:/run/sandbox-runner"
+    depends_on: {sandbox-runner: {condition: service_healthy}}
+
+  sandbox-runner:
+    # The engine image: the runner is the same code at the same release, started by its own entrypoint.
+    image: ${ENGINE_IMAGE:?pinned engine image required}
+    user: "1000:1000"
+    group_add: ["${DOCKER_SOCKET_GID:?group id of the Docker socket required}"]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    restart: unless-stopped
+    # Both sockets are files, so the runner needs no network at all; it creates and inspects networks over docker.sock.
+    network_mode: none
+    # SIGTERM drains: every running box, proxy and member network is removed before the runner exits.
+    stop_grace_period: 60s
+    command: [node, service/sandbox-runner/main.ts]
+    environment:
+      SANDBOX_RUNNER_IMAGE: ${SANDBOX_BOX_IMAGE:?box image by digest required}
+      SANDBOX_RUNNER_ISOLATION: ${SANDBOX_RUNNER_ISOLATION:-container}
+      # Optional: the browser image by id (browser.Dockerfile). Empty leaves the browser off.
+      SANDBOX_RUNNER_BROWSER_IMAGE: ${SANDBOX_BROWSER_IMAGE:-}
+      # Online browser sessions require gVisor unless the operator explicitly opts in to `container` (ADR 0071 section 6.12).
+      SANDBOX_RUNNER_BROWSER_ONLINE_ISOLATION: ${SANDBOX_RUNNER_BROWSER_ONLINE_ISOLATION:-gvisor}
+      # One host maximum for commands and the browser (ADR 0081); matches engine's TOKEN_AGENT_SANDBOX_INTERNET_CEILING.
+      SANDBOX_RUNNER_INTERNET_CEILING: ${SANDBOX_INTERNET_MAX:-none}
+      # Optional offline (required above `none`): egress gate image by digest (egress.Dockerfile) and egress settings.
+      SANDBOX_RUNNER_EGRESS_IMAGE: ${SANDBOX_EGRESS_IMAGE:-}
+      SANDBOX_RUNNER_EGRESS_RESOLVERS: ${SANDBOX_RUNNER_EGRESS_RESOLVERS:-}
+      SANDBOX_RUNNER_EGRESS_DENY_CIDRS: ${SANDBOX_RUNNER_EGRESS_DENY_CIDRS:-}
+      SANDBOX_RUNNER_EGRESS_POOL: ${SANDBOX_RUNNER_EGRESS_POOL:-}
+      SANDBOX_RUNNER_EGRESS_PORTS: ${SANDBOX_RUNNER_EGRESS_PORTS:-}
+      SANDBOX_RUNNER_EGRESS_PRIVATE_ZONES: ${SANDBOX_RUNNER_EGRESS_PRIVATE_ZONES:-}
+      SANDBOX_RUNNER_EGRESS_MAX: ${SANDBOX_RUNNER_EGRESS_MAX:-}
+      SANDBOX_RUNNER_EGRESS_MAX_OUT_MB: ${SANDBOX_RUNNER_EGRESS_MAX_OUT_MB:-}
+      SANDBOX_RUNNER_EGRESS_MAX_IN_MB: ${SANDBOX_RUNNER_EGRESS_MAX_IN_MB:-}
+      SANDBOX_RUNNER_EGRESS_LEASE_MINUTES: ${SANDBOX_RUNNER_EGRESS_LEASE_MINUTES:-}
+      SANDBOX_RUNNER_UID: "1000"
+      SANDBOX_RUNNER_GID: "1000"
+      # Labels this runner's boxes and egress objects, so it reaps only its own; one value per runner on a host.
+      SANDBOX_RUNNER_OWNER: ${SANDBOX_RUNNER_OWNER:-agent-core-engine}
+      SANDBOX_RUNNER_WORKSPACE_ROOT: ${SANDBOX_WORKSPACE_ROOT:?host workspace folder required}
+      SANDBOX_RUNNER_SECRET_FILE: /run/secrets/sandbox_secret
+      SANDBOX_RUNNER_LISTEN: unix:/run/sandbox-runner/rpc.sock
+    secrets: [sandbox_secret]
+    volumes:
+      - "/var/run/docker.sock:/var/run/docker.sock"
+      - "${SANDBOX_WORKSPACE_ROOT:?host workspace folder required}:${SANDBOX_WORKSPACE_ROOT:?host workspace folder required}"
+      - "sandbox_socket:/run/sandbox-runner"
+    # Healthy once something accepts on the socket: the runner listens only after every start check has passed.
+    healthcheck:
+      test: [CMD, node, -e, "require('node:net').connect('/run/sandbox-runner/rpc.sock').on('connect', () => process.exit(0)).on('error', () => process.exit(1))"]
+      interval: 5s
+      timeout: 3s
+      retries: 24
+
+volumes:
+  # Takes its owner (1000) and mode (0700) from the image's /run/sandbox-runner on first use.
+  sandbox_socket: {}
+
+secrets:
+  sandbox_secret: {file: "${ENGINE_ROOT:?engine folder required}/secrets/sandbox_secret"}

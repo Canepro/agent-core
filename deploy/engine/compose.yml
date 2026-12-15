@@ -1,0 +1,122 @@
+# The token engine and its Postgres database. README.md in this folder lists every value and file.
+name: ${COMPOSE_PROJECT_NAME:-agent-core-engine}
+
+services:
+  engine:
+    image: ${ENGINE_IMAGE:?pinned engine image required}
+    user: "1000:1000"
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    restart: unless-stopped
+    # The settings loader takes these three as values, so the shell reads them from their mounted files,
+    # each refused first unless it is a regular file, not a symlink, and readable by its owner only.
+    # AGENT_CORE_ROCKETCHAT_APP_SECRET is required by that loader and unused by the token engine.
+    # model_api_key is exported only in single-route mode: a routes document or a key file replaces it
+    # (compose.multi-route.yml), and the engine refuses AGENT_CORE_MODEL_API_KEY beside either. Like the
+    # engine, the shell ignores those three settings when they hold only whitespace, and it checks a
+    # mounted model_api_key in every mode. In single-route mode engine.env must also set
+    # AGENT_CORE_MODEL_PROVIDER and AGENT_CORE_MODEL, the provider and model of model_api_key; the shell
+    # refuses before Node starts when either is empty.
+    entrypoint: [sh, -euc]
+    command:
+      - |
+        single_route=true
+        if [ -n "$$(printf '%s%s%s' "$${TOKEN_AGENT_MODEL_ROUTES_FILE:-}" "$${TOKEN_AGENT_MODEL_ROUTES:-}" "$${AGENT_CORE_MODEL_API_KEY_FILE:-}" | tr -d '[:space:]')" ]; then
+          single_route=false
+        fi
+        check_secret() {
+          [ -f "$$1" ] && [ ! -L "$$1" ] || { echo "secret file missing or symlink" >&2; exit 1; }
+          m=$$(stat -c %a "$$1")
+          case "$$m" in 400|600) ;; *) echo "secret file must be mode 0400 or 0600" >&2; exit 1 ;; esac
+        }
+        check_secret /run/secrets/db_password
+        check_secret /run/secrets/relay_secret
+        if $$single_route || [ -e /run/secrets/model_api_key ] || [ -L /run/secrets/model_api_key ]; then
+          check_secret /run/secrets/model_api_key
+        fi
+        if $$single_route && { [ -z "$$(printf '%s' "$${AGENT_CORE_MODEL_PROVIDER:-}" | tr -d '[:space:]')" ] || [ -z "$$(printf '%s' "$${AGENT_CORE_MODEL:-}" | tr -d '[:space:]')" ]; }; then
+          echo "model-provider-required: set AGENT_CORE_MODEL_PROVIDER and AGENT_CORE_MODEL in engine.env to the provider and model of secrets/model_api_key" >&2
+          exit 1
+        fi
+        AGENT_CORE_DATABASE_PASSWORD=$$(cat /run/secrets/db_password)
+        AGENT_CORE_ROCKETCHAT_APP_SECRET=$$(cat /run/secrets/relay_secret)
+        export AGENT_CORE_DATABASE_PASSWORD AGENT_CORE_ROCKETCHAT_APP_SECRET
+        if $$single_route; then
+          AGENT_CORE_MODEL_API_KEY=$$(cat /run/secrets/model_api_key)
+          export AGENT_CORE_MODEL_API_KEY
+        fi
+        exec node service/token-agent/main.ts
+    env_file: [{path: engine.env, required: false}]
+    environment:
+      AGENT_CORE_DATABASE_HOST: postgres
+      AGENT_CORE_DATABASE_USER: agent_core
+      AGENT_CORE_DATABASE_NAME: agent_core
+      AGENT_CORE_TEAM: ${AGENT_CORE_TEAM:?team folder name required}
+      AGENT_CORE_ROCKETCHAT_APP_URL: ${TOKEN_AGENT_RC_URL:?workspace URL required}
+      # For `agent-core status` run inside this container.
+      AGENT_CORE_SERVICE_URL: http://127.0.0.1:8090
+      TOKEN_AGENT_RC_URL: ${TOKEN_AGENT_RC_URL}
+      TOKEN_AGENT_REGISTRY: /agents/registry.json
+      TOKEN_AGENT_RELAY_SECRET_FILE: /run/secrets/relay_secret
+      # Fixed here so an engine.env value cannot move the listener away from the port forward and probe.
+      TOKEN_AGENT_PORT: "8090"
+    # Never db_bootstrap_password: the engine logs in only as the non-superuser agent_core.
+    # compose.multi-route.yml drops model_api_key from this list.
+    secrets: [db_password, model_api_key, relay_secret]
+    # agent_files is the engine's own volume for agent files (ADR 0070); used only when engine.env sets
+    # TOKEN_AGENT_WORKSPACE_ROOT=/var/lib/agent-core/files, after the relay app is on 0.1.5.
+    # <engine folder>/skills is the deployment's skills source, read-only (README.md, "Skills"): empty, no skills.
+    volumes: ["${ENGINE_ROOT:?engine folder required}/agents:/agents:ro", "${ENGINE_ROOT}/skills:/var/lib/agent-core/skills:ro", "agent_files:/var/lib/agent-core/files"]
+    # Loopback only: ENGINE_PORT picks the host port, never the interface.
+    ports: ["127.0.0.1:${ENGINE_PORT:-8090}:8090"]
+    networks: [internal, egress]
+    depends_on: {postgres: {condition: service_healthy}}
+
+  postgres:
+    image: postgres:18.6-alpine@sha256:898c60cb390d1085bc97bdd6a1ae968757421df394b071848b52b1c09c89d6a5
+    restart: unless-stopped
+    # In memory only, so an interrupted first start never leaves the password copy in the container layer.
+    tmpfs: [/run/agent-core-init]
+    # As root, before the image drops to its postgres user: on a fresh volume only, a postgres-only
+    # copy of the runtime password for init-runtime-role.sh, which deletes it once read.
+    entrypoint: [sh, -euc]
+    command:
+      - |
+        if [ ! -s "$$PGDATA/PG_VERSION" ]; then
+          install -d -o postgres -g postgres -m 0700 /run/agent-core-init
+          install -o postgres -g postgres -m 0400 /run/secrets/db_password /run/agent-core-init/db_password
+        fi
+        exec docker-entrypoint.sh postgres
+    environment:
+      # The bootstrap superuser creates the database and, on a fresh volume, the engine's
+      # non-superuser login (init-runtime-role.sh). The engine never receives its password.
+      POSTGRES_USER: agent_core_bootstrap
+      POSTGRES_DB: agent_core
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_bootstrap_password
+      POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256 --auth-local=scram-sha-256
+    secrets: [db_bootstrap_password, db_password]
+    volumes: [pgdata:/var/lib/postgresql, ./init-runtime-role.sh:/docker-entrypoint-initdb.d/01-runtime-role.sh:ro]
+    networks: [internal]
+    # Healthy only once the runtime role logs in over TCP with SCRAM, so the engine never starts
+    # against a volume whose first initialization stopped before the role or its password existed.
+    healthcheck:
+      test: [CMD-SHELL, 'PGPASSWORD=$$(cat /run/secrets/db_password) psql -h 127.0.0.1 -U agent_core -d agent_core -Xqtc "SELECT 1" >/dev/null']
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+networks:
+  internal: {internal: true}
+  egress: {}
+
+volumes:
+  pgdata: {}
+  agent_files: {}
+
+secrets:
+  db_bootstrap_password: {file: "${ENGINE_ROOT}/secrets/db_bootstrap_password"}
+  db_password: {file: "${ENGINE_ROOT}/secrets/db_password"}
+  model_api_key: {file: "${ENGINE_ROOT}/secrets/model_api_key"}
+  relay_secret: {file: "${ENGINE_ROOT}/secrets/relay_secret"}

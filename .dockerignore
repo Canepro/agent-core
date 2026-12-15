@@ -1,0 +1,20 @@
+# Build context is an allowlist: exactly what the Dockerfile copies.
+# tools/cli/image.test.ts checks every COPY source against it.
+**
+!package.json
+!package-lock.json
+!service/
+!service/**
+!teams/
+!teams/**
+!version.txt
+!CHANGELOG.md
+!tools/token-app/app.json
+!tools/cli/
+!tools/cli/**
+service/test
+service/sandbox-runner/test
+service/workspace/test
+tools/cli/test
+**/*.test.ts
+**/.env*

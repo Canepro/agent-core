@@ -1,0 +1,38 @@
+{
+  "agent": {
+    "id": "default-seat",
+    "name": "Default seat template",
+    "description": "Operator-owned host template for agent seats. Defines the read-only tool ceiling (images on for agents whose model takes them); each agent uses only its configured subset."
+  },
+  "tools": [
+    "docs_search",
+    "docs_read",
+    "weather_get",
+    "web_search",
+    "github_read_file",
+    "github_search_issues",
+    "github_read_issue",
+    "github_search_releases",
+    "github_latest_releases",
+    "github_search_code",
+    "github_compare",
+    "github_list_dir",
+    "jira_search",
+    "jira_read_issue",
+    "rocketchat_thread_read",
+    "rocketchat_attachment_read",
+    "rocketchat_room_read",
+    "rocketchat_room_search"
+  ],
+  "attachments": true,
+  "images": true,
+  "app": {
+    "nameSlug": "default-seat",
+    "command": "agent",
+    "commandExample": "how do I configure rooms"
+  },
+  "persona": {
+    "displayName": "Workspace Assistant",
+    "voice": "voice.md"
+  }
+}

@@ -1,0 +1,8 @@
+**
+!deploy/engine/browser-session/drive.mjs
+!deploy/engine/browser-session/relay.mjs
+!deploy/engine/browser-session/package.json
+!deploy/engine/browser-session/package-lock.json
+!service/sandbox-runner/protocol.ts
+!service/sandbox-runner/browser-protocol.ts
+!service/workspace/egress-policy.ts

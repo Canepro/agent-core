@@ -1,0 +1,2 @@
+{ "name": "agent-core-browser", "private": true, "type": "module",
+  "dependencies": { "@mastra/agent-browser": "0.8.0", "@mastra/core": "1.89.0", "zod": "4.6.7" } }

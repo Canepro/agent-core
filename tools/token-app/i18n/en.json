@@ -1,0 +1,22 @@
+{
+  "command_description": "Ask a token agent a question by its name. It answers in this room as itself.",
+  "command_params": "agent question",
+  "shortcut_description": "Ask the agent this command is named for. It answers in this room as itself.",
+  "shortcut_params": "question",
+  "engine_url_label": "Token agents' engine URL",
+  "engine_url_description": "Base URL of the engine that runs the token agents, for example http://token-agents:8090.",
+  "relay_secret_label": "Relay secret",
+  "relay_secret_description": "The shared secret the relay and the engine sign their requests to each other with.",
+  "routes_json_label": "Name overrides (optional)",
+  "routes_json_description": "Optional. A JSON object from a name people type after /agent to the agent's id, as its engine names it, for example {\"help\": \"help-agent\"}. Leave it {} and each agent answers to its id, its username or its name on the Agents page.",
+  "admin_description": "Open the token agents' admin views. Only a workspace administrator can use it.",
+  "admin_params": "agents [id | create | edit <id> | remove <id>] | connectors [id] | models | votes",
+  "admin_url_label": "Admin URL (optional)",
+  "admin_url_description": "Base URL of the engine's admin listener, with no path, for example http://token-agents:8091. Leave it empty and /agent-admin says it is not set up.",
+  "admin_secret_label": "Admin secret (optional)",
+  "admin_secret_description": "The secret this app signs admin requests with. It must match the engine's admin app secret and differ from the relay secret. Treat it like an administrator's password.",
+  "provisioning_user_id_label": "Provisioning user ID (optional)",
+  "provisioning_user_id_description": "The user ID of an administrator account whose personal access token is below. With both set, /agent-admin creates each agent's bot account and token itself. A dedicated administrator account is best.",
+  "provisioning_token_label": "Provisioning token (optional)",
+  "provisioning_token_description": "A personal access token of that administrator, made with Ignore Two Factor Authentication. It stays in Rocket.Chat and is never sent to the engine. Anyone with the manage-apps permission can read it and act as that administrator, so use a dedicated provisioning account. Automatic creation pauses while the Log level is 2."
+}

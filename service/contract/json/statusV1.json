@@ -1,0 +1,12 @@
+{
+  "$id": "urn:rocketchat:agent-core:contract:1.0.0:statusV1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "agentId": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,40}$"
+    }
+  },
+  "additionalProperties": {}
+}

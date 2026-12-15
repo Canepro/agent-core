@@ -1,0 +1,57 @@
+{
+  "timestamp": 1795068000,
+  "signingText": "public legacy test vector",
+  "question": {
+    "replyId": "placeholder",
+    "roomId": "lobby",
+    "threadId": "root",
+    "question": "Where is the café?",
+    "user": { "id": "reader", "username": "reader" },
+    "choice": {
+      "toolsOff": [],
+      "skillsOff": [],
+      "extraSkills": [],
+      "fingerprint": "5ae1625b488b3935122d8dd627fe575b388a5aa360378fa4407aad08baaed1e2",
+      "observedAt": "2026-11-19T06:00:00.000Z"
+    }
+  },
+  "unnamed": {
+    "ask": {
+      "path": "/v2/rocketchat/ask",
+      "text": "{\"replyId\":\"placeholder\",\"roomId\":\"lobby\",\"threadId\":\"root\",\"question\":\"Where is the café?\",\"user\":{\"id\":\"reader\",\"username\":\"reader\"},\"choice\":{\"toolsOff\":[],\"skillsOff\":[],\"extraSkills\":[],\"fingerprint\":\"5ae1625b488b3935122d8dd627fe575b388a5aa360378fa4407aad08baaed1e2\",\"observedAt\":\"2026-11-19T06:00:00.000Z\"}}",
+      "signature": "v1=f231a9523acaceb894605e4f8e9180bf29c9de731a7b78f3a2ea5d4226ac147b"
+    },
+    "status": {
+      "path": "/v2/rocketchat/status",
+      "text": "{\"status\":true,\"choice\":{\"toolsOff\":[],\"skillsOff\":[],\"extraSkills\":[],\"fingerprint\":\"5ae1625b488b3935122d8dd627fe575b388a5aa360378fa4407aad08baaed1e2\",\"observedAt\":\"2026-11-19T06:00:00.000Z\"}}",
+      "signature": "v1=f0d1ea5657837972dc015e151854c6ec19f99605ef3307ef19455d48e5979a3c"
+    }
+  },
+  "named": {
+    "ask": {
+      "path": "/v2/rocketchat/ask",
+      "text": "{\"replyId\":\"placeholder\",\"roomId\":\"lobby\",\"threadId\":\"root\",\"question\":\"Where is the café?\",\"user\":{\"id\":\"reader\",\"username\":\"reader\"},\"choice\":{\"toolsOff\":[],\"skillsOff\":[],\"extraSkills\":[],\"fingerprint\":\"5ae1625b488b3935122d8dd627fe575b388a5aa360378fa4407aad08baaed1e2\",\"observedAt\":\"2026-11-19T06:00:00.000Z\"},\"agentId\":\"support\"}",
+      "signature": "v1=efdb3a1b64af6fe316fa10f08ad8cae8bafd47fa13c6ef8b757ebe610908a7b7"
+    },
+    "status": {
+      "path": "/v2/rocketchat/status",
+      "text": "{\"status\":true,\"choice\":{\"toolsOff\":[],\"skillsOff\":[],\"extraSkills\":[],\"fingerprint\":\"5ae1625b488b3935122d8dd627fe575b388a5aa360378fa4407aad08baaed1e2\",\"observedAt\":\"2026-11-19T06:00:00.000Z\"},\"agentId\":\"support\"}",
+      "signature": "v1=7ecb984265a9153e4d3740a27648215ff5c37eb31f8fd94836482932a08321ec"
+    }
+  },
+  "builds": [
+    { "commit": "current", "app": "named", "parser": "floor", "advertised": "1.0.0" }
+  ],
+  "rawQuestions": [
+    {"prefix": "", "unit": "\u00a0", "count": 1, "suffix": "", "floor": false, "contract": true},
+    {"prefix": "", "unit": "x", "count": 8000, "suffix": "\u00a0", "floor": true, "contract": false},
+    {"prefix": "", "unit": "x", "count": 8001, "suffix": "\u00a0", "floor": false, "contract": false},
+    {"prefix": "", "unit": "😀", "count": 8000, "suffix": " ", "floor": true, "contract": true},
+    {"prefix": "", "unit": "x", "count": 8000, "suffix": "\t", "floor": true, "contract": true},
+    {"prefix": "", "unit": "\u200b", "count": 1, "suffix": "", "floor": true, "contract": true},
+    {"prefix": "", "unit": "x", "count": 8000, "suffix": "\u200b", "floor": false, "contract": false},
+    {"prefix": "", "unit": "x", "count": 7999, "suffix": "\u0301", "floor": true, "contract": true},
+    {"prefix": "", "unit": "x", "count": 8000, "suffix": "\u0301", "floor": false, "contract": false},
+    {"prefix": "", "unit": "x", "count": 7999, "suffix": "\u0301\u00a0", "floor": true, "contract": false}
+  ]
+}
