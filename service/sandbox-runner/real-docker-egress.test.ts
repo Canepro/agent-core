@@ -2,6 +2,7 @@ import Docker from "dockerode";
 import { existsSync } from "node:fs";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { createServer, type Server } from "node:net";
+import { networkInterfaces } from "node:os";
 import { join } from "node:path";
 import { Writable } from "node:stream";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -11,7 +12,7 @@ import { DockerodeTransport } from "./docker-http.ts";
 import { egressLabel, egressOwnerLabel } from "./docker-spec.ts";
 import { BoxDriver, type ExecRequest } from "./driver.ts";
 import { Egress } from "./egress-lease.ts";
-import { readEgressSettings, upstreamNetwork, dockerEgressPlane } from "./egress-network.ts";
+import { EgressNetworks, readEgressSettings, upstreamNetwork, dockerEgressPlane } from "./egress-network.ts";
 import { deriveRequestKey, deriveResponseKey } from "./protocol.ts";
 import { rpcClient } from "./rpc-client.ts";
 import { createRpcServer, listenRunner } from "./rpc.ts";
@@ -108,9 +109,14 @@ describe.skipIf(socket === "" || boxImage === "" || egressImage === "" || work =
     console.log("PASS hold control");
     const stranger = await raw.createContainer({ Image: boxImage, Entrypoint: ["sleep", "30"] });
     await stranger.start();
+    let joins = 0;
+    const joinNetwork = async (network: string) => {
+      await raw.getNetwork(network).connect({ Container: stranger.id });
+      joins++;
+    };
     hooks.started = async (id) => {
       const net = Object.keys((await raw.getContainer(id).inspect()).NetworkSettings.Networks).find((name) => name.startsWith("ac-net-"));
-      if (net !== undefined) await raw.getNetwork(net).connect({ Container: stranger.id });
+      if (net !== undefined) await joinNetwork(net);
     };
     const refused = await online();
     await expect(driver.exec(refused.request)).rejects.toMatchObject({ reason: "isolation-unavailable" });
@@ -118,14 +124,13 @@ describe.skipIf(socket === "" || boxImage === "" || egressImage === "" || work =
     // An isolation refusal starts a background runtime probe. Join it before the next fault
     // so that a still-pending probe cannot stand in for the refusal under test.
     await driver.verifyRuntime();
-    expect([existsSync(refused.marker), hits]).toEqual([false, 1]);
+    expect([joins, existsSync(refused.marker), hits]).toEqual([1, false, 1]);
     console.log("PASS hold refusal: no marker, no upstream hit");
-    hooks.connected = async (network) => { if (network.length === 64 || network.startsWith("ac-net-")) await raw.getNetwork(network).connect({ Container: stranger.id }); };
+    hooks.connected = joinNetwork;
     const early = await online();
     await expect(driver.exec(early.request)).rejects.toMatchObject({ reason: "isolation-unavailable" });
     hooks.connected = undefined;
-    await driver.verifyRuntime();
-    expect([existsSync(early.marker), hits]).toEqual([false, 1]);
+    expect([joins, existsSync(early.marker), hits]).toEqual([2, false, 1]);
     console.log("PASS foreign member between attaches refused");
     hooks.cut = true;
     const cut = await online();
@@ -173,14 +178,31 @@ describe.skipIf(socket === "" || boxImage === "" || egressImage === "" || work =
     await writeFile(join(root, "done"), "");
   });
 
+  it("leaves the member bridge without a host IPv4 address, unlike a plain internal bridge", async () => {
+    // Docker 28.0.4 can omit an automatic gateway from IPAM.Config. Check the Linux bridges themselves.
+    const addresses = (id: string) => {
+      const bridge = `br-${id.slice(0, 12)}`;
+      expect(existsSync(join("/sys/class/net", bridge))).toBe(true);
+      return networkInterfaces()[bridge]?.filter(one => one.family === "IPv4").map(one => one.address) ?? [];
+    };
+    const subnet = "10.252.0.8/29";
+    const plain = await raw.createNetwork({ Name: "c4-plain", Driver: "bridge", Internal: true, IPAM: { Config: [{ Subnet: subnet }] } });
+    try {
+      expect(addresses(plain.id)).toEqual(["10.252.0.9"]);
+    } finally { await plain.remove(); }
+    const networks = new EgressNetworks(docker, subnet, owner);
+    const member = await networks.open(undefined, { [egressLabel.pair]: "control", [egressLabel.member]: "control" });
+    try {
+      expect(addresses(member.id)).toEqual([]);
+    } finally { await networks.remove(member); }
+    const explicit = await raw.createNetwork({ Name: "c4-explicit", Driver: "bridge", Internal: true, IPAM: { Config: [{ Subnet: subnet, Gateway: "10.252.0.10" }] } });
+    try {
+      expect((await docker.inspectNetwork(explicit.id))?.gateways).toEqual(["10.252.0.10"]);
+    } finally { await explicit.remove(); }
+  });
+
   it("reads the proxy's upstream bytes while it runs, charges all it was given once it is killed mid-transfer, and runs it with no search domain and its own limits", async () => {
     const { driver, online, egress } = await runner();
-    // Some daemons omit an automatically allocated gateway from network inspection.
-    const plain = await raw.createNetwork({ Name: "c4-plain", Driver: "bridge", Internal: true, IPAM: { Config: [{ Subnet: "10.252.0.8/29", Gateway: "10.252.0.9" }] } });
-    const gateways = (await docker.inspectNetwork(plain.id))?.gateways;
-    await plain.remove();
-    console.log(`OBSERVE plain-gateway=${String(gateways?.length === 1)} pools=${String((await docker.info()).pools.length)}`);
-    expect(gateways).toEqual(["10.252.0.9"]);
     await expect(driver.exec((await online(reach("", 2_000_000), "agent-5", "thread-a")).request)).resolves.toMatchObject({ exitCode: 0 });
     const [proxy] = await docker.listContainers(`${egressOwnerLabel}=${owner}`);
     const facts = await raw.getContainer(proxy!.id).inspect();

@@ -113,7 +113,7 @@ describe.skipIf(socket === "" || image === "" || work === "")("the runner on a r
     expect(lines.slice(0, 2)).toEqual([uid, gid]);
     expect(result.stdout).toContain("net=lo\n");
     expect(result.stdout).not.toContain("wget=0");
-    expect(result.stdout).toMatch(/^touch: (?:cannot touch ')?\/etc\/probe'?: Read-only file system\nrootfs=1$/m);
+    expect(result.stdout).toMatch(/^touch: (?:cannot touch '\/etc\/probe'|\/etc\/probe): Read-only file system\nrootfs=1$/m);
     expect(lines.find((line) => line.includes(" /tmp "))).toMatch(/tmpfs \/tmp tmpfs rw,nosuid,nodev,noexec/);
     expect(result.stdout).not.toContain("tmpexec=0");
     expect(result.stdout).toMatch(/NoNewPrivs:\s+1/);
