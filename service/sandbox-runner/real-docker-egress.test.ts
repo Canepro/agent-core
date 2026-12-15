@@ -115,12 +115,16 @@ describe.skipIf(socket === "" || boxImage === "" || egressImage === "" || work =
     const refused = await online();
     await expect(driver.exec(refused.request)).rejects.toMatchObject({ reason: "isolation-unavailable" });
     hooks.started = undefined;
+    // An isolation refusal starts a background runtime probe. Join it before the next fault
+    // so that a still-pending probe cannot stand in for the refusal under test.
+    await driver.verifyRuntime();
     expect([existsSync(refused.marker), hits]).toEqual([false, 1]);
     console.log("PASS hold refusal: no marker, no upstream hit");
     hooks.connected = async (network) => { if (network.length === 64 || network.startsWith("ac-net-")) await raw.getNetwork(network).connect({ Container: stranger.id }); };
     const early = await online();
     await expect(driver.exec(early.request)).rejects.toMatchObject({ reason: "isolation-unavailable" });
     hooks.connected = undefined;
+    await driver.verifyRuntime();
     expect([existsSync(early.marker), hits]).toEqual([false, 1]);
     console.log("PASS foreign member between attaches refused");
     hooks.cut = true;
@@ -171,11 +175,12 @@ describe.skipIf(socket === "" || boxImage === "" || egressImage === "" || work =
 
   it("reads the proxy's upstream bytes while it runs, charges all it was given once it is killed mid-transfer, and runs it with no search domain and its own limits", async () => {
     const { driver, online, egress } = await runner();
-    const plain = await raw.createNetwork({ Name: "c4-plain", Driver: "bridge", Internal: true, IPAM: { Config: [{ Subnet: "10.252.0.8/29" }] } });
-    const gateways = (await docker.inspectNetwork(plain.id))?.gateways.length ?? 0;
+    // Some daemons omit an automatically allocated gateway from network inspection.
+    const plain = await raw.createNetwork({ Name: "c4-plain", Driver: "bridge", Internal: true, IPAM: { Config: [{ Subnet: "10.252.0.8/29", Gateway: "10.252.0.9" }] } });
+    const gateways = (await docker.inspectNetwork(plain.id))?.gateways;
     await plain.remove();
-    console.log(`OBSERVE plain-gateway=${String(gateways > 0)} pools=${String((await docker.info()).pools.length)}`);
-    expect(gateways).toBeGreaterThan(0);
+    console.log(`OBSERVE plain-gateway=${String(gateways?.length === 1)} pools=${String((await docker.info()).pools.length)}`);
+    expect(gateways).toEqual(["10.252.0.9"]);
     await expect(driver.exec((await online(reach("", 2_000_000), "agent-5", "thread-a")).request)).resolves.toMatchObject({ exitCode: 0 });
     const [proxy] = await docker.listContainers(`${egressOwnerLabel}=${owner}`);
     const facts = await raw.getContainer(proxy!.id).inspect();
